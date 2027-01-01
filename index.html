@@ -94,6 +94,8 @@ footer img{width:64px;display:block;margin:0 auto 18px}
 .card .detailBtn{position:absolute;top:8px;right:8px;z-index:2;border:1px solid var(--line);background:#ffffffee;color:var(--navy);border-radius:999px;font-size:12px;padding:5px 10px;cursor:pointer}
 .card.texttile{display:flex;flex-direction:column;justify-content:center;min-height:200px;background:#fbfdfe}
 .card.dim{opacity:.55}
+.genreOmakase{display:block;width:100%;min-height:46px;margin-top:14px;padding:11px 8px;border:1px solid var(--cyan);border-radius:6px;background:#e7f3ef;color:var(--navy);font-size:13.5px;font-weight:700;line-height:1.45;cursor:pointer}
+.genreOmakase:hover,.genreOmakase:focus-visible{background:var(--cyan);color:#fff}
 .banner{border:1px solid #f2ccd4;background:#fdf1f3;color:#93344a;border-radius:8px;padding:14px 18px;font-size:13.5px;line-height:1.9;margin-bottom:24px}
 .banner.info{border-color:var(--line);background:#e7f3ef;color:var(--ink)}
 .pager{display:flex;justify-content:space-between;gap:12px;margin-top:44px;flex-wrap:wrap}
@@ -282,6 +284,8 @@ const CARDS=DATA.cards, PALETTES=DATA.palettes, LOCATIONS=DATA.locations;
 const byId={}; CARDS.forEach(c=>byId[c.id]=c);
 const palById={}; PALETTES.forEach(p=>palById[p.id]=p);
 const DEPTS=['普通科','乙女科','魔導科','芸能科','先進服飾科','士官科','伝統服飾科','風紀違反科'];
+const DEPT_LABEL={'普通科':'スタンダード','乙女科':'ガーリー','魔導科':'マジカル','芸能科':'アイドル','先進服飾科':'サイバー','士官科':'ミリタリー','伝統服飾科':'アジアン','風紀違反科':'ブランカー'};
+const deptLabel=n=>DEPT_LABEL[n]||n;
 const DEPT_EMBLEM={'普通科':'01_general','乙女科':'02_maiden','魔導科':'03_magic','芸能科':'04_entertainment','先進服飾科':'05_advanced_fashion','士官科':'06_officer','伝統服飾科':'07_traditional_fashion','風紀違反科':'08_rule_breaker'};
 const BASIC=[['襟','襟'],['身頃','身頃'],['袖','袖'],['ボトムス','ボトムス'],['配色','配色']];
 const DETAIL_CATS=['制服構造','前合わせ','胸当て','胸ポケット','袖口・カフス','アームカバー','襟元','ベルト','ケープ','羽織'];
@@ -550,7 +554,7 @@ const CHAPTERS=[
  ['deposit','お預かり','07_safekeeping'],['finish','仕上げ','08_finishing']];
 function chapterIndex(ch){return CHAPTERS.findIndex(c=>c[0]===ch)}
 function currentLabel(ch){
- if(ch==='admission')return state.main+(state.sub?'＋'+state.sub:'');
+ if(ch==='admission')return deptLabel(state.main)+(state.sub?'＋'+deptLabel(state.sub):'');
  if(ch==='palette')return paletteOf(state).name;
  if(ch==='basic')return BASIC[view.basicStep][0];
  return '';
@@ -589,12 +593,12 @@ function filteredCards(cat){
 function cardTile(card,opts){
  opts=opts||{};
  const badge=opts.badge?`<span class="badge${opts.warn?' warn':''}">${esc(opts.badge)}</span>`:'';
- const frame=opts.selected?'<img class="frame" src="${__A["states/selected_frame_card_4x5"]}" alt="">':'';
+ const frame=opts.selected?`<img class="frame" src="${__A["states/selected_frame_card_4x5"]}" alt="">`:'';
  return `<div class="card${opts.selected?' sel':''}${opts.dim?' dim':''}" data-card="${card.id}" tabindex="0" role="button" aria-label="${esc(card.name)}">
   ${badge}<button class="detailBtn" data-detail="${card.id}">詳細</button>
   <img src="${__A['cards/'+card.id]}" alt="${esc(card.name)}" loading="lazy" draggable="false">
   <b>${esc(card.name)}</b><div class="desc">${esc(card.description||'')}</div>
-  <div class="tags">${esc((card.tags||[]).join('・'))}</div>${frame}</div>`;
+  <div class="tags">${esc((card.tags||[]).map(deptLabel).join('・'))}</div>${frame}</div>`;
 }
 function bindCards(container,onTap,onDetail){
  container.querySelectorAll('[data-card]').forEach(el=>{
@@ -660,10 +664,11 @@ function renderAdmission(){
   return `<div class="card${sel?' sel':''}" data-major="${esc(c.name)}" data-role="${role}" tabindex="0" role="button">
    ${sel?`<span class="badge">${role==='main'?'メインジャンル':'サブジャンル'}</span>`:''}
    <img src="${__A['departments/'+DEPT_EMBLEM[c.name]]}" alt="" style="aspect-ratio:1;width:72%;margin:auto;display:block" draggable="false">
-   <b>${esc(c.name)}</b><div class="desc">${esc(c.description||'')}</div></div>`;
+   <b>${esc(deptLabel(c.name))}</b><div class="desc">${esc(c.description||'')}</div>
+   ${role==='main'?`<button class="genreOmakase" data-genre-omakase="${esc(c.name)}" aria-label="${esc(deptLabel(c.name))}でおまかせ設計して仕上げへ">このジャンルでおまかせ</button>`:''}</div>`;
  };
  $('designPanel').innerHTML=`<h2>入学・ジャンル選択</h2>
-  <p class="lead">メインジャンルを1つ選んでください。<br>ジャンルを選ぶとパーツが絞り込めます。<br>サブジャンルも付けられます。<br>ジャンルは絞り込み専用で、服の指定には入りません。</p>
+  <p class="lead">メインジャンルを1つ選んでください。<br>ジャンルを選ぶとパーツが絞り込めます。<br>サブジャンルも付けられます。<br>ジャンルは絞り込み専用で、服の指定には入りません。<br>カード下の「このジャンルでおまかせ」を押すと、そのジャンルとスタンダード共通のパーツだけで設計を組み立てて、仕上げへ進みます（固定した項目も含めて組み立て直します）。</p>
   <h3 class="sec">メインジャンル</h3><div class="grid">${majors.map(c=>tile(c,'main')).join('')}</div>
   <h3 class="sec">サブジャンル（任意）</h3>
   <div class="grid"><div class="card texttile${!state.sub?' sel':''}" data-major="" data-role="sub" tabindex="0" role="button"><b>なし</b><div class="desc">サブジャンルを付けません。</div></div>
@@ -680,6 +685,11 @@ function renderAdmission(){
    el.onclick=act;el.onkeydown=e=>{if(e.key==='Enter')act()};
  });
  $('ignoreSwitch').onclick=()=>{state.ignore=!state.ignore;save();renderPanel()};
+ $('designPanel').querySelectorAll('[data-genre-omakase]').forEach(b=>b.onclick=e=>{
+   e.stopPropagation();
+   omakase('calm',b.dataset.genreOmakase);
+   goChapter('finish');toast(deptLabel(b.dataset.genreOmakase)+'でおまかせしました');
+ });
  bindPager();
 }
 function renderBasic(){
@@ -725,11 +735,11 @@ function paletteBody(){
      ${roles.map(r=>`<option value="${r}" ${role===r?'selected':''}>${ROLE_LABELS[r]}：${esc(pal.colors[r].name_ja)}</option>`).join('')}
      </select></td></tr>`}).join('')}
   </table>
-  <div class="tabs">${filters.map(f=>`<button data-pfilter="${esc(f)}" class="${view.paletteFilter===f?'on':''}">${esc(f)}</button>`).join('')}</div>
+  <div class="tabs">${filters.map(f=>`<button data-pfilter="${esc(f)}" class="${view.paletteFilter===f?'on':''}">${esc(deptLabel(f))}</button>`).join('')}</div>
   <div id="paletteList">${list.map(p=>`
    <button class="palette${p.id===state.paletteId?' sel':''}" data-palette="${p.id}">
     <span class="sw">${['base','main','accent','extra1','extra2'].filter(r=>p.colors[r]).map(r=>`<i style="background:${p.colors[r].hex}"></i>`).join('')}</span>
-    <span><b>${esc(p.name)}</b><small>${esc(p.group)}${p.description_ja?'　'+esc(p.description_ja):''}</small></span>
+    <span><b>${esc(p.name)}</b><small>${esc(deptLabel(p.group))}${p.description_ja?'　'+esc(p.description_ja):''}</small></span>
    </button>`).join('')}</div>`;
 }
 function bindPalette(){
@@ -999,7 +1009,7 @@ function openDrawer(ctx){
    body=placementDrawerBody(card,ctx);
  }else{
    const target=drawerTarget();
-   body=`<p class="note">${esc(card.category)}　${esc((card.tags||[]).join('・'))}</p>
+   body=`<p class="note">${esc(card.category)}　${esc((card.tags||[]).map(deptLabel).join('・'))}</p>
     <p style="line-height:1.9;font-size:14px">${esc(card.description||'')}</p>
     ${detailFieldsHtml(card,target.details,ctx.kind)}`;
  }
@@ -1056,7 +1066,7 @@ function placementDrawerBody(card,ctx){
  const first=mine.find(p=>p.uid===ctx.focusUid)||mine[0]||{details:defaultDetails(card)};
  let warn='';
  if(card.category==='柄')warn=`<div class="banner">注意：柄が実物や背景として描かれる場合があります。<br>平らな布柄として、場所に紐付けて出力します。</div>`;
- return `<p class="note">${esc(card.category)}　${esc((card.tags||[]).join('・'))}</p>
+ return `<p class="note">${esc(card.category)}　${esc((card.tags||[]).map(deptLabel).join('・'))}</p>
   <p style="line-height:1.9;font-size:14px">${esc(card.description||'')}</p>
   ${warn}
   <div class="field"><label>付ける場所（複数チェックで一括配置・左右は着用者基準）</label>
@@ -1121,14 +1131,18 @@ document.addEventListener('dragstart',e=>{
 });
 /* omakase */
 function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
-function omakase(mode){
+function omakase(mode,genre){
  const wild=mode==='wild';
- state.lastOmakase=mode;
+ if(genre){
+   state.main=genre;state.sub=null;state.ignore=false;state.locks={};
+   state.lastOmakase='genre:'+genre;
+ }else state.lastOmakase=mode;
  const pool=cat=>wild?CARDS.filter(c=>c.category===cat):filteredCards(cat);
  const setCat=(cat,prob)=>{
    if(state.locks['cat:'+cat])return;
    if(prob!=null&&Math.random()>prob){state.sel[cat]={id:'unset',details:{}};return}
-   const cards=pool(cat);if(!cards.length)return;
+   const cards=pool(cat);
+   if(!cards.length){state.sel[cat]={id:'unset',details:{}};return}
    state.sel[cat]=inst(pick(cards).id);
  };
  ['襟','身頃','袖','ボトムス'].forEach(c=>setCat(c));
@@ -1144,7 +1158,7 @@ function omakase(mode){
    if(skirts.length)state.sel['ボトムス']=inst(pick(skirts).id);
  }
  if(!state.locks.palette){
-   const pals=wild?PALETTES:PALETTES.filter(p=>p.scope==='common'||p.schoolTag===state.main||p.schoolTag===state.sub);
+   const pals=wild?PALETTES:PALETTES.filter(p=>p.scope==='common'||p.schoolTag===state.main||(state.sub&&p.schoolTag===state.sub));
    const p=pick(pals.length?pals:PALETTES);
    state.paletteId=p.id;
    state.assignments=Object.assign({},p.suggestedAssignments||{});
